@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'shopeApp.dart';
+import 'tgApp.dart';
 
-void main() => runApp(ShopeApp());
+void main() => runApp(TgApp());
