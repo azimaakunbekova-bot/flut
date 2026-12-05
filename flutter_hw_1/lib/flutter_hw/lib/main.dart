@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'tgApp.dart';
+import 'registrationApp.dart';
 
-void main() => runApp(TgApp());
+void main() => runApp(RegistrationApp());
