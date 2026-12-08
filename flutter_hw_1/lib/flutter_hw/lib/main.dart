@@ -1,293 +1,390 @@
 import 'package:flutter/material.dart';
-import 'constants.dart';
+import 'package:table_calendar/table_calendar.dart';
 
-void main() {
-  runApp(const MyApp());
-}
-
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'Lavender Library',
-      theme: ThemeData(
-        useMaterial3: true,
-        scaffoldBackgroundColor: bgColor,
-        colorScheme: ColorScheme.fromSeed(seedColor: mainColor),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: bgColor,
-          foregroundColor: textColor,
-          centerTitle: true,
-          elevation: 0,
+void main() => runApp(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          useMaterial3: true,
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: const Color(0xFF9B7EDE),
+            surface: const Color(0xFFF9F6FE),
+          ),
+          scaffoldBackgroundColor: const Color(0xFFF9F6FE),
+          appBarTheme: const AppBarTheme(
+            backgroundColor: Color(0xFFEDE4FA),
+            foregroundColor: Color(0xFF3E2A63),
+            elevation: 0,
+          ),
         ),
+        home: const EventCalendarPage(),
       ),
-      home: const CatalogPage(),
     );
-  }
-}
 
-// ЭКРАН КАТАЛОГА
-
-class CatalogPage extends StatelessWidget {
-  const CatalogPage({super.key});
+class EventCalendarPage extends StatefulWidget {
+  const EventCalendarPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'Lavender Library ♡',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 22),
-        ),
-      ),
+  State<EventCalendarPage> createState() => _EventCalendarPageState();
+}
 
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-            child: Text(
-              'Твоя уютная книжная коллекция',
-              style: TextStyle(color: mainColor, fontSize: 16),
+class _EventCalendarPageState extends State<EventCalendarPage> {
+  CalendarFormat _calendarFormat = CalendarFormat.month;
+  DateTime _focusedDay = DateTime.now();
+  DateTime? _selectedDay;
+
+  final Map<DateTime, List<String>> _events = {};
+
+  static const Color _lilacPrimary = Color(0xFF8B68CD);
+  static const Color _lilacSoft = Color(0xFFD8C7F6);
+  static const Color _lilacCard = Color(0xFFF1EAFB);
+  static const Color _lilacText = Color(0xFF3E2A63);
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedDay = _focusedDay;
+  }
+
+  DateTime _normalizeDate(DateTime date) {
+    return DateTime.utc(date.year, date.month, date.day);
+  }
+
+  List<String> _getEventsForDay(DateTime day) {
+    return _events[_normalizeDate(day)] ?? [];
+  }
+
+  String _formatDate(DateTime date) {
+    final day = date.day.toString().padLeft(2, '0');
+    final month = date.month.toString().padLeft(2, '0');
+    return '$day.$month.${date.year}';
+  }
+
+  void _showAddEventDialog() {
+    if (_selectedDay == null) return;
+    final controller = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFFF9F6FE),
+        title: const Text(
+          'Новое событие',
+          style: TextStyle(color: _lilacText),
+        ),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: InputDecoration(
+            hintText: 'Введите название...',
+            filled: true,
+            fillColor: Colors.white,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: _lilacSoft),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: _lilacPrimary, width: 1.5),
             ),
           ),
-
-          Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: books.length,
-
-              itemBuilder: (context, index) {
-                final book = books[index];
-
-                return Card(
-                  color: cardColor,
-                  elevation: 2,
-                  margin: const EdgeInsets.only(bottom: 15),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.all(10),
-
-                    leading: ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: Image.asset(
-                        book.assetPath,
-                        width: 65,
-                        height: 95,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stack) {
-                          return Container(
-                            width: 65,
-                            height: 95,
-                            color: lilacColor,
-                            child: const Icon(
-                              Icons.menu_book,
-                              color: mainColor,
-                              size: 30,
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-
-                    title: Text(
-                      book.title,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: textColor,
-                        fontSize: 15,
-                      ),
-                    ),
-
-                    subtitle: Padding(
-                      padding: const EdgeInsets.only(top: 5),
-                      child: Text(
-                        book.author,
-                        style: const TextStyle(color: mainColor, fontSize: 13),
-                      ),
-                    ),
-
-                    trailing: const Icon(
-                      Icons.arrow_forward_ios,
-                      color: mainColor,
-                      size: 16,
-                    ),
-
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => DetailPage(book: book),
-                        ),
-                      );
-                    },
-                  ),
-                );
-              },
-            ),
+          onSubmitted: (_) => _saveNewEvent(controller.text),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Отмена'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: _lilacPrimary),
+            onPressed: () => _saveNewEvent(controller.text),
+            child: const Text('Добавить'),
           ),
         ],
       ),
     );
   }
-}
 
-// ДЕТАЛЬНЫЙ ЭКРАН КНИГИ
+  void _saveNewEvent(String rawTitle) {
+    final title = rawTitle.trim();
+    if (title.isEmpty || _selectedDay == null) return;
 
-class DetailPage extends StatefulWidget {
-  final Book book;
+    final key = _normalizeDate(_selectedDay!);
+    setState(() {
+      _events[key] = [...(_events[key] ?? []), title];
+    });
+    Navigator.pop(context);
+  }
 
-  const DetailPage({super.key, required this.book});
+  void _showEditEventDialog(int index, String currentTitle) {
+    if (_selectedDay == null) return;
+    final controller = TextEditingController(text: currentTitle);
 
-  @override
-  State<DetailPage> createState() => _DetailPageState();
-}
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFFF9F6FE),
+        title: const Text(
+          'Редактировать событие',
+          style: TextStyle(color: _lilacText),
+        ),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: InputDecoration(
+            hintText: 'Новое название...',
+            filled: true,
+            fillColor: Colors.white,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: _lilacSoft),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: _lilacPrimary, width: 1.5),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Отмена'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: _lilacPrimary),
+            onPressed: () {
+              final updatedTitle = controller.text.trim();
+              if (updatedTitle.isEmpty) return;
 
-class _DetailPageState extends State<DetailPage> {
-  bool isFavorite = false;
+              final key = _normalizeDate(_selectedDay!);
+              final updatedList = List<String>.from(_events[key] ?? []);
+              updatedList[index] = updatedTitle;
+
+              setState(() {
+                _events[key] = updatedList;
+              });
+              Navigator.pop(context);
+            },
+            child: const Text('Сохранить'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _deleteEvent(int index) {
+    if (_selectedDay == null) return;
+    final key = _normalizeDate(_selectedDay!);
+    final updatedList = List<String>.from(_events[key] ?? []);
+    if (index < 0 || index >= updatedList.length) return;
+
+    updatedList.removeAt(index);
+    setState(() {
+      if (updatedList.isEmpty) {
+        _events.remove(key);
+      } else {
+        _events[key] = updatedList;
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
+    final activeDay = _selectedDay ?? _focusedDay;
+    final selectedEvents = _getEventsForDay(activeDay);
+
     return Scaffold(
-      appBar: AppBar(title: const Text('О книге')),
-
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            const SizedBox(height: 10),
-
-            ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: Image.asset(
-                widget.book.assetPath,
-                height: 260,
-                width: 180,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stack) {
-                  return Container(
-                    height: 260,
-                    width: 180,
-                    color: lilacColor,
-                    child: const Icon(
-                      Icons.menu_book,
-                      size: 70,
-                      color: mainColor,
-                    ),
-                  );
-                },
-              ),
-            ),
-
-            const SizedBox(height: 25),
-
-            Text(
-              widget.book.title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: textColor,
-              ),
-            ),
-
-            const SizedBox(height: 10),
-
-            Text(
-              widget.book.author,
-              style: const TextStyle(fontSize: 16, color: mainColor),
-            ),
-
-            const SizedBox(height: 30),
-
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: cardColor,
-                borderRadius: BorderRadius.circular(18),
-              ),
-
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Аннотация',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: textColor,
-                    ),
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  Text(
-                    widget.book.annotation,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      height: 1.6,
-                      color: Color(0xFF786787),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 25),
-
-            SizedBox(
-              width: double.infinity,
-              height: 52,
-
-              child: ElevatedButton.icon(
-                onPressed: () {
-                  setState(() {
-                    isFavorite = !isFavorite;
-                  });
-                },
-
-                icon: Icon(isFavorite ? Icons.favorite : Icons.favorite_border),
-
-                label: Text(
-                  isFavorite ? 'Добавлено в избранное' : 'Добавить в избранное',
-                ),
-
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: isFavorite
-                      ? const Color(0xFFB9D8B4)
-                      : lilacColor,
-
-                  foregroundColor: textColor,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 15),
-
-            TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-              },
-              child: const Text(
-                '← Назад в каталог',
-                style: TextStyle(color: mainColor, fontSize: 16),
-              ),
-            ),
-          ],
+      appBar: AppBar(
+        title: const Text(
+          'Мой календарь',
+          style: TextStyle(fontWeight: FontWeight.w600),
         ),
+        centerTitle: true,
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: _lilacPrimary,
+        foregroundColor: Colors.white,
+        onPressed: _showAddEventDialog,
+        icon: const Icon(Icons.add),
+        label: const Text('Добавить событие'),
+      ),
+      body: Column(
+        children: [
+          Container(
+            margin: const EdgeInsets.fromLTRB(12, 12, 12, 6),
+            padding: const EdgeInsets.only(bottom: 8),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: _lilacSoft.withOpacity(0.7)),
+            ),
+            child: TableCalendar<String>(
+              firstDay: DateTime.utc(2020, 1, 1),
+              lastDay: DateTime.utc(2030, 12, 31),
+              focusedDay: _focusedDay,
+              calendarFormat: _calendarFormat,
+              startingDayOfWeek: StartingDayOfWeek.monday,
+              selectedDayPredicate: (day) => isSameDay(_selectedDay, day),
+              onDaySelected: (selectedDay, focusedDay) {
+                if (!isSameDay(_selectedDay, selectedDay)) {
+                  setState(() {
+                    _selectedDay = selectedDay;
+                    _focusedDay = focusedDay;
+                  });
+                }
+              },
+              onFormatChanged: (format) {
+                if (_calendarFormat != format) {
+                  setState(() {
+                    _calendarFormat = format;
+                  });
+                }
+              },
+              onPageChanged: (focusedDay) {
+                setState(() {
+                  _focusedDay = focusedDay;
+                });
+              },
+              eventLoader: _getEventsForDay,
+              daysOfWeekStyle: const DaysOfWeekStyle(
+                weekdayStyle: TextStyle(
+                  color: _lilacText,
+                  fontWeight: FontWeight.w600,
+                ),
+                weekendStyle: TextStyle(
+                  color: _lilacPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              calendarStyle: const CalendarStyle(
+                todayDecoration: BoxDecoration(
+                  color: _lilacSoft,
+                  shape: BoxShape.circle,
+                ),
+                todayTextStyle: TextStyle(
+                  color: _lilacText,
+                  fontWeight: FontWeight.bold,
+                ),
+                selectedDecoration: BoxDecoration(
+                  color: _lilacPrimary,
+                  shape: BoxShape.circle,
+                ),
+                selectedTextStyle: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+                weekendTextStyle: TextStyle(color: _lilacPrimary),
+                markerDecoration: BoxDecoration(
+                  color: Color(0xFF6A48B5),
+                  shape: BoxShape.circle,
+                ),
+              ),
+              headerStyle: HeaderStyle(
+                formatButtonVisible: true,
+                titleCentered: true,
+                titleTextStyle: const TextStyle(
+                  color: _lilacText,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
+                ),
+                formatButtonTextStyle: const TextStyle(
+                  color: _lilacText,
+                  fontSize: 13,
+                ),
+                formatButtonDecoration: BoxDecoration(
+                  color: _lilacCard,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: _lilacSoft),
+                ),
+                leftChevronIcon: const Icon(
+                  Icons.chevron_left,
+                  color: _lilacPrimary,
+                ),
+                rightChevronIcon: const Icon(
+                  Icons.chevron_right,
+                  color: _lilacPrimary,
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Сегодняшняя дата: ${_formatDate(activeDay)}',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: _lilacText,
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: selectedEvents.isEmpty
+                ? Center(
+                    child: Text(
+                      'На эту дату событий нет',
+                      style: TextStyle(
+                        color: _lilacText.withOpacity(0.65),
+                        fontSize: 15,
+                      ),
+                    ),
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 80),
+                    itemCount: selectedEvents.length,
+                    itemBuilder: (context, index) {
+                      final eventTitle = selectedEvents[index];
+                      return Card(
+                        elevation: 0,
+                        color: _lilacCard,
+                        margin: const EdgeInsets.symmetric(vertical: 4),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          side: BorderSide(color: _lilacSoft.withOpacity(0.8)),
+                        ),
+                        child: ListTile(
+                          leading: const Icon(
+                            Icons.event_note,
+                            color: _lilacPrimary,
+                          ),
+                          title: Text(
+                            eventTitle,
+                            style: const TextStyle(
+                              color: _lilacText,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                icon: const Icon(
+                                  Icons.edit_outlined,
+                                  color: _lilacPrimary,
+                                ),
+                                tooltip: 'Редактировать',
+                                onPressed: () =>
+                                    _showEditEventDialog(index, eventTitle),
+                              ),
+                              IconButton(
+                                icon: const Icon(
+                                  Icons.delete_outline,
+                                  color: Color(0xFFB85D8E),
+                                ),
+                                tooltip: 'Удалить',
+                                onPressed: () => _deleteEvent(index),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ],
       ),
     );
   }
